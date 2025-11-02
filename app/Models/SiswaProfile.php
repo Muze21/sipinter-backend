@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class SiswaProfile extends Model
 {
@@ -32,6 +34,12 @@ class SiswaProfile extends Model
         'tahun_lulus' => 'integer',
     ];
 
+    /*
+    |--------------------------------------------------------------------------
+    | RELATIONS
+    |--------------------------------------------------------------------------
+    */
+
     // Relasi ke User
     public function user()
     {
@@ -39,14 +47,28 @@ class SiswaProfile extends Model
     }
 
     // Relasi ke Lamaran Magang
-    public function lamaranMagang()
+    public function lamaranMagang(): HasMany
     {
         return $this->hasMany(LamaranMagang::class, 'siswa_id');
     }
 
     // Relasi ke Penempatan Magang
-    public function penempatanMagang()
+    public function penempatanMagang(): HasMany
     {
         return $this->hasMany(PenempatanMagang::class, 'siswa_id');
+    }
+
+    // Relasi ke Penempatan Aktif (status = aktif)
+    public function penempatanAktif(): HasOne
+    {
+        return $this->hasOne(PenempatanMagang::class, 'siswa_id')
+                    ->where('status', 'aktif')
+                    ->latest();
+    }
+
+    // Relasi ke Logbook Magang
+    public function logbook(): HasMany
+    {
+        return $this->hasMany(LogbookMagang::class, 'siswa_id');
     }
 }

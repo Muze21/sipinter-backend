@@ -36,49 +36,47 @@ class AuthController extends Controller
         ]);
     }
 
-   public function login(Request $request)
-{
-    $request->validate([
-        'email' => 'required|email',
-        'password' => 'required',
-    ]);
+    public function login(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
 
-    $user = User::where('email', $request->email)->first();
+        $user = User::where('email', $request->email)->first();
 
-    if (!$user || !Hash::check($request->password, $user->password)) {
-        throw ValidationException::withMessages([
-            'email' => ['Email atau password salah.'],
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['Email atau password salah.'],
+            ]);
+        }
+
+        // Cek email verified
+        if (!$user->hasVerifiedEmail()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Email belum diverifikasi. Silakan cek email Anda.'
+            ], 403);
+        }
+
+        // Cek approval admin (kecuali admin sendiri)
+        if ($user->role !== 'admin' && !$user->is_verified) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda belum disetujui admin.'
+            ], 403);
+        }
+
+        // Create token
+        $token = $user->createToken('auth-token')->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login berhasil',
+            'token' => $token,      // ✅ LANGSUNG DI ROOT
+            'user' => $user,        // ✅ LANGSUNG DI ROOT
         ]);
     }
-
-    // Cek email verified
-    if (!$user->hasVerifiedEmail()) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Email belum diverifikasi. Silakan cek email Anda.'
-        ], 403);
-    }
-
-    // Cek approval admin (kecuali admin sendiri)
-    if ($user->role !== 'admin' && !$user->is_verified) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Akun Anda belum disetujui admin.'
-        ], 403);
-    }
-
-    // Create token
-    $token = $user->createToken('auth-token')->plainTextToken;
-
-    return response()->json([
-        'success' => true,
-        'message' => 'Login berhasil',
-        'data' => [
-            'user' => $user,
-            'token' => $token,
-        ]
-    ]);
-}
 
     // Logout
     public function logout(Request $request)
@@ -92,11 +90,11 @@ class AuthController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => $request->user(),
+            'data' => $request->user() // ✅ Di dalam 'data'
         ]);
     }
 
-        public function verifyEmail(Request $request, $id, $hash)
+    public function verifyEmail(Request $request, $id, $hash)
     {
         // Ambil user
         $user = User::findOrFail($id);

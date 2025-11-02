@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\SiswaProfile;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,7 @@ class SiswaProfileController extends Controller
     // Get profile siswa yang login
     public function show()
     {
-        $user = auth()->user();
+    $user = Auth::user();
         $profile = SiswaProfile::with('user')->where('user_id', $user->id)->first();
 
         if (!$profile) {
@@ -60,7 +61,6 @@ class SiswaProfileController extends Controller
             $query->where(function($q) use ($search) {
                 $q->where('nisn', 'like', "%{$search}%")
                   ->orWhere('nis', 'like', "%{$search}%")
-                  ->orWhere('nama', 'like', "%{$search}%")
                   ->orWhereHas('user', function($q) use ($search) {
                       $q->where('name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%");
@@ -80,10 +80,10 @@ class SiswaProfileController extends Controller
         ]);
     }
 
-    // Create or Update profile siswa
+    // Create or Update profile siswa - SESUAIKAN DENGAN FILLABLE
     public function store(Request $request)
     {
-        $user = auth()->user();
+    $user = Auth::user();
 
         // Cek apakah siswa sudah punya profile
         $profile = SiswaProfile::where('user_id', $user->id)->first();
@@ -101,15 +101,12 @@ class SiswaProfileController extends Controller
                 'max:20',
                 Rule::unique('siswa_profiles')->ignore($profile?->id)
             ],
-            'tanggal_lahir' => 'required|date',
-            'jenis_kelamin' => 'required|in:L,P',
-            'alamat' => 'required|string',
-            'telepon' => 'required|string|max:15',
             'jurusan' => 'required|string|max:100',
             'kelas' => 'required|string|max:20',
-            'tahun_lulus' => 'required|integer|min:2000|max:2100',
-            'foto_profil' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'cv_file' => 'nullable|mimes:pdf|max:5120',
+            'alamat' => 'required|string',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            // HAPUS FIELD YANG TIDAK ADA DI FILLABLE:
+            // 'tanggal_lahir', 'jenis_kelamin', 'telepon', 'tahun_lulus', 'foto_profil', 'cv_file'
         ];
 
         $request->validate($rules);
@@ -117,37 +114,21 @@ class SiswaProfileController extends Controller
         $data = $request->only([
             'nisn',
             'nis',
-            'tanggal_lahir',
-            'jenis_kelamin',
-            'alamat',
-            'telepon',
             'jurusan',
             'kelas',
-            'tahun_lulus',
+            'alamat',
         ]);
 
-        // Upload foto profil
-        if ($request->hasFile('foto_profil')) {
+        // Upload foto (gunakan 'foto' bukan 'foto_profil')
+        if ($request->hasFile('foto')) {
             // Hapus foto lama jika ada
-            if ($profile && $profile->foto_profil) {
-                Storage::disk('public')->delete($profile->foto_profil);
+            if ($profile && $profile->foto) {
+                Storage::disk('public')->delete($profile->foto);
             }
 
-            $foto = $request->file('foto_profil');
+            $foto = $request->file('foto');
             $fotoPath = $foto->store('siswa/foto', 'public');
-            $data['foto_profil'] = $fotoPath;
-        }
-
-        // Upload CV
-        if ($request->hasFile('cv_file')) {
-            // Hapus CV lama jika ada
-            if ($profile && $profile->cv_file) {
-                Storage::disk('public')->delete($profile->cv_file);
-            }
-
-            $cv = $request->file('cv_file');
-            $cvPath = $cv->store('siswa/cv', 'public');
-            $data['cv_file'] = $cvPath;
+            $data['foto'] = $fotoPath;
         }
 
         if ($profile) {
@@ -169,7 +150,7 @@ class SiswaProfileController extends Controller
         ], $profile->wasRecentlyCreated ? 201 : 200);
     }
 
-    // Update profile (untuk admin)
+    // Update profile (untuk admin) - SESUAIKAN DENGAN FILLABLE
     public function update(Request $request, $id)
     {
         $profile = SiswaProfile::find($id);
@@ -196,16 +177,11 @@ class SiswaProfileController extends Controller
                 'max:20',
                 Rule::unique('siswa_profiles')->ignore($id)
             ],
-            'tanggal_lahir' => 'sometimes|required|date',
-            'jenis_kelamin' => 'sometimes|required|in:L,P',
-            'alamat' => 'sometimes|required|string',
-            'telepon' => 'sometimes|required|string|max:15',
             'jurusan' => 'sometimes|required|string|max:100',
             'kelas' => 'sometimes|required|string|max:20',
-            'tahun_lulus' => 'sometimes|required|integer|min:2000|max:2100',
+            'alamat' => 'sometimes|required|string',
             'status_verifikasi' => 'sometimes|required|in:pending,approved,rejected',
-            'foto_profil' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
-            'cv_file' => 'nullable|mimes:pdf|max:5120',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ];
 
         $request->validate($rules);
@@ -213,32 +189,19 @@ class SiswaProfileController extends Controller
         $data = $request->only([
             'nisn',
             'nis',
-            'tanggal_lahir',
-            'jenis_kelamin',
-            'alamat',
-            'telepon',
             'jurusan',
             'kelas',
-            'tahun_lulus',
+            'alamat',
             'status_verifikasi',
         ]);
 
-        // Upload foto profil
-        if ($request->hasFile('foto_profil')) {
-            if ($profile->foto_profil) {
-                Storage::disk('public')->delete($profile->foto_profil);
+        // Upload foto (gunakan 'foto' bukan 'foto_profil')
+        if ($request->hasFile('foto')) {
+            if ($profile->foto) {
+                Storage::disk('public')->delete($profile->foto);
             }
-            $fotoPath = $request->file('foto_profil')->store('siswa/foto', 'public');
-            $data['foto_profil'] = $fotoPath;
-        }
-
-        // Upload CV
-        if ($request->hasFile('cv_file')) {
-            if ($profile->cv_file) {
-                Storage::disk('public')->delete($profile->cv_file);
-            }
-            $cvPath = $request->file('cv_file')->store('siswa/cv', 'public');
-            $data['cv_file'] = $cvPath;
+            $fotoPath = $request->file('foto')->store('siswa/foto', 'public');
+            $data['foto'] = $fotoPath;
         }
 
         $profile->update($data);
@@ -263,11 +226,8 @@ class SiswaProfileController extends Controller
         }
 
         // Hapus file
-        if ($profile->foto_profil) {
-            Storage::disk('public')->delete($profile->foto_profil);
-        }
-        if ($profile->cv_file) {
-            Storage::disk('public')->delete($profile->cv_file);
+        if ($profile->foto) {
+            Storage::disk('public')->delete($profile->foto);
         }
 
         $profile->delete();

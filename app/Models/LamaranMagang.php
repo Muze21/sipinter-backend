@@ -15,35 +15,60 @@ class LamaranMagang extends Model
         'siswa_id',
         'lowongan_id',
         'status',
-        'surat_lamaran',
-        'cv_file',
-        'portofolio_file',
-        'catatan_siswa',
-        'catatan_perusahaan',
+        'cv_path',
+        'portofolio_path',
+        'surat_lamaran_path',
         'tanggal_apply',
         'tanggal_interview',
+        'tanggal_konfirmasi',
+        'catatan'
     ];
 
     protected $casts = [
         'tanggal_apply' => 'date',
         'tanggal_interview' => 'datetime',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
+        'tanggal_konfirmasi' => 'datetime',
     ];
 
-    // Relationships
+    /**
+     * ✅ FIXED: Relasi ke SiswaProfile (sesuai migration)
+     */
     public function siswa()
     {
-        return $this->belongsTo(SiswaProfile::class, 'siswa_id');
+        return $this->belongsTo(\App\Models\SiswaProfile::class, 'siswa_id');
     }
 
+    /**
+     * Relasi ke Lowongan
+     */
     public function lowongan()
     {
-        return $this->belongsTo(Lowongan::class, 'lowongan_id');
+        return $this->belongsTo(\App\Models\Lowongan::class, 'lowongan_id');
     }
 
-      public function penempatan()
+    /**
+     * Relasi ke PenempatanMagang (jika ada)
+     */
+    public function penempatan()
     {
-        return $this->hasOne(PenempatanMagang::class, 'lamaran_id');
+        return $this->hasOne(\App\Models\PenempatanMagang::class, 'lamaran_id');
+    }
+
+    /**
+     * Scope untuk filter berdasarkan status
+     */
+    public function scopeByStatus($query, $status)
+    {
+        return $query->where('status', $status);
+    }
+
+    /**
+     * Scope untuk filter berdasarkan lowongan perusahaan
+     */
+    public function scopeByPerusahaan($query, $perusahaanId)
+    {
+        return $query->whereHas('lowongan', function($q) use ($perusahaanId) {
+            $q->where('perusahaan_id', $perusahaanId);
+        });
     }
 }

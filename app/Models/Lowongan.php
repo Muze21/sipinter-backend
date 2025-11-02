@@ -37,10 +37,11 @@ class Lowongan extends Model
     ];
 
     // Relationship
-    public function perusahaan()
-    {
-        return $this->belongsTo(PerusahaanProfile::class, 'perusahaan_id');
-    }
+public function perusahaan()
+{
+    return $this->belongsTo(\App\Models\PerusahaanProfile::class, 'perusahaan_id');
+}
+
 
     // Accessor untuk nama perusahaan
     public function getNamaPerusahaanAttribute()
